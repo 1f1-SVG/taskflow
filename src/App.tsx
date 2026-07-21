@@ -1,121 +1,151 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
+import { type FormEvent, useMemo, useState } from 'react'
 import './App.css'
 
+type Filter = 'all' | 'active' | 'completed'
+
+type Task = {
+  id: number
+  title: string
+  completed: boolean
+}
+
+const initialTasks: Task[] = [
+  { id: 1, title: '认识 React 项目目录', completed: true },
+  { id: 2, title: '完成 TaskFlow 第一版', completed: false },
+  { id: 3, title: '把项目发布到 GitHub', completed: false },
+]
+
+const filterLabels: Record<Filter, string> = {
+  all: '全部',
+  active: '待完成',
+  completed: '已完成',
+}
+
 function App() {
-  const [count, setCount] = useState(0)
+  const [tasks, setTasks] = useState<Task[]>(initialTasks)
+  const [newTask, setNewTask] = useState('')
+  const [filter, setFilter] = useState<Filter>('all')
+
+  const visibleTasks = useMemo(() => {
+    if (filter === 'active') return tasks.filter((task) => !task.completed)
+    if (filter === 'completed') return tasks.filter((task) => task.completed)
+    return tasks
+  }, [filter, tasks])
+
+  const completedCount = tasks.filter((task) => task.completed).length
+  const activeCount = tasks.length - completedCount
+
+  function addTask(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const title = newTask.trim()
+    if (!title) return
+
+    setTasks((currentTasks) => [
+      { id: Date.now(), title, completed: false },
+      ...currentTasks,
+    ])
+    setNewTask('')
+  }
+
+  function toggleTask(id: number) {
+    setTasks((currentTasks) =>
+      currentTasks.map((task) =>
+        task.id === id ? { ...task, completed: !task.completed } : task,
+      ),
+    )
+  }
+
+  function deleteTask(id: number) {
+    setTasks((currentTasks) => currentTasks.filter((task) => task.id !== id))
+  }
+
+  function clearCompleted() {
+    setTasks((currentTasks) => currentTasks.filter((task) => !task.completed))
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <main className="app-shell">
+      <section className="task-card" aria-labelledby="page-title">
+        <header className="app-header">
+          <div>
+            <p className="eyebrow">MY PRODUCTIVITY</p>
+            <h1 id="page-title">TaskFlow</h1>
+            <p className="subtitle">把今天要做的事，变成已经完成的事。</p>
+          </div>
+          <div className="progress" aria-label={`已完成 ${completedCount} 个任务`}>
+            <strong>{completedCount}</strong>
+            <span>已完成</span>
+          </div>
+        </header>
 
-      <div className="ticks"></div>
+        <form className="task-form" onSubmit={addTask}>
+          <label className="sr-only" htmlFor="new-task">新任务</label>
+          <input
+            id="new-task"
+            value={newTask}
+            onChange={(event) => setNewTask(event.target.value)}
+            placeholder="例如：学习 30 分钟 React"
+            autoComplete="off"
+          />
+          <button type="submit">添加任务</button>
+        </form>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
+        <div className="toolbar">
+          <div className="filters" aria-label="筛选任务">
+            {(Object.keys(filterLabels) as Filter[]).map((filterName) => (
+              <button
+                className={filter === filterName ? 'active' : ''}
+                key={filterName}
+                type="button"
+                onClick={() => setFilter(filterName)}
+              >
+                {filterLabels[filterName]}
+              </button>
+            ))}
+          </div>
+          <span>{activeCount} 项待完成</span>
+        </div>
+
+        {visibleTasks.length > 0 ? (
+          <ul className="task-list">
+            {visibleTasks.map((task) => (
+              <li className={task.completed ? 'completed' : ''} key={task.id}>
+                <button
+                  className="check-button"
+                  type="button"
+                  aria-label={task.completed ? `恢复任务：${task.title}` : `完成任务：${task.title}`}
+                  onClick={() => toggleTask(task.id)}
+                >
+                  {task.completed ? '✓' : ''}
+                </button>
+                <span>{task.title}</span>
+                <button
+                  className="delete-button"
+                  type="button"
+                  aria-label={`删除任务：${task.title}`}
+                  onClick={() => deleteTask(task.id)}
+                >
+                  删除
+                </button>
+              </li>
+            ))}
           </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+        ) : (
+          <div className="empty-state">
+            <span>✓</span>
+            <h2>这里暂时没有任务</h2>
+            <p>添加一项新任务，或者切换其他筛选条件。</p>
+          </div>
+        )}
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+        <footer className="app-footer">
+          <span>共 {tasks.length} 项任务</span>
+          {completedCount > 0 && (
+            <button type="button" onClick={clearCompleted}>清除已完成</button>
+          )}
+        </footer>
+      </section>
+    </main>
   )
 }
 
