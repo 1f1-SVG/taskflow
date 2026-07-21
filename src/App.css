@@ -168,22 +168,62 @@ h1 {
   text-decoration: line-through;
 }
 
-.delete-button {
+.task-actions {
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.task-actions button {
   padding: 7px 8px;
   color: #a0a6b4;
   background: transparent;
   border: 0;
   border-radius: 7px;
-  opacity: 0;
-  transition: opacity 150ms ease, color 150ms ease, background 150ms ease;
+  transition: color 150ms ease, background 150ms ease;
 }
 
-.task-list li:hover .delete-button,
-.delete-button:focus-visible { opacity: 1; }
+.task-list li:hover .task-actions,
+.task-actions:focus-within { opacity: 1; }
 
-.delete-button:hover {
+.task-actions button:hover {
+  color: var(--primary-dark);
+  background: #eeecff;
+}
+
+.task-actions .delete-button:hover {
   color: #d64262;
   background: #fff0f3;
+}
+
+.edit-form {
+  grid-column: 2 / -1;
+  display: flex;
+  gap: 7px;
+}
+
+.edit-form input {
+  min-width: 0;
+  flex: 1;
+  padding: 8px 10px;
+  color: #172033;
+  background: #f7f7fb;
+  border: 1px solid #d9dce5;
+  border-radius: 8px;
+}
+
+.edit-form button {
+  padding: 7px 10px;
+  color: var(--primary-dark);
+  background: #eeecff;
+  border: 0;
+  border-radius: 8px;
+}
+
+.edit-form button:last-child {
+  color: #70788a;
+  background: #f1f2f5;
 }
 
 .empty-state {
@@ -233,5 +273,5 @@ input:focus-visible {
   .toolbar { align-items: flex-start; padding: 20px 22px 10px; }
   .toolbar > span { display: none; }
   .app-footer { padding: 18px 22px 22px; }
-  .delete-button { opacity: 1; }
+  .task-actions { opacity: 1; }
 }

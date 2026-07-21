@@ -48,6 +48,8 @@ function App() {
   const [tasks, setTasks] = useState<Task[]>(loadTasks)
   const [newTask, setNewTask] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const [editingTitle, setEditingTitle] = useState('')
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks))
@@ -84,6 +86,29 @@ function App() {
 
   function deleteTask(id: number) {
     setTasks((currentTasks) => currentTasks.filter((task) => task.id !== id))
+  }
+
+  function startEditing(task: Task) {
+    setEditingId(task.id)
+    setEditingTitle(task.title)
+  }
+
+  function saveTask(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const title = editingTitle.trim()
+    if (!title || editingId === null) return
+
+    setTasks((currentTasks) =>
+      currentTasks.map((task) =>
+        task.id === editingId ? { ...task, title } : task,
+      ),
+    )
+    cancelEditing()
+  }
+
+  function cancelEditing() {
+    setEditingId(null)
+    setEditingTitle('')
   }
 
   function clearCompleted() {
@@ -145,15 +170,33 @@ function App() {
                 >
                   {task.completed ? '✓' : ''}
                 </button>
-                <span>{task.title}</span>
-                <button
-                  className="delete-button"
-                  type="button"
-                  aria-label={`删除任务：${task.title}`}
-                  onClick={() => deleteTask(task.id)}
-                >
-                  删除
-                </button>
+                {editingId === task.id ? (
+                  <form className="edit-form" onSubmit={saveTask}>
+                    <input
+                      value={editingTitle}
+                      onChange={(event) => setEditingTitle(event.target.value)}
+                      aria-label="编辑任务名称"
+                      autoFocus
+                    />
+                    <button type="submit">保存</button>
+                    <button type="button" onClick={cancelEditing}>取消</button>
+                  </form>
+                ) : (
+                  <>
+                    <span onDoubleClick={() => startEditing(task)}>{task.title}</span>
+                    <div className="task-actions">
+                      <button type="button" onClick={() => startEditing(task)}>编辑</button>
+                      <button
+                        className="delete-button"
+                        type="button"
+                        aria-label={`删除任务：${task.title}`}
+                        onClick={() => deleteTask(task.id)}
+                      >
+                        删除
+                      </button>
+                    </div>
+                  </>
+                )}
               </li>
             ))}
           </ul>
