@@ -1,4 +1,4 @@
-import { type FormEvent, useMemo, useState } from 'react'
+import { type FormEvent, useEffect, useMemo, useState } from 'react'
 import './App.css'
 
 type Filter = 'all' | 'active' | 'completed'
@@ -15,6 +15,29 @@ const initialTasks: Task[] = [
   { id: 3, title: '把项目发布到 GitHub', completed: false },
 ]
 
+const STORAGE_KEY = 'taskflow.tasks'
+
+function loadTasks(): Task[] {
+  try {
+    const savedTasks = localStorage.getItem(STORAGE_KEY)
+    if (!savedTasks) return initialTasks
+
+    const parsedTasks: unknown = JSON.parse(savedTasks)
+    if (!Array.isArray(parsedTasks)) return initialTasks
+
+    return parsedTasks.filter(
+      (task): task is Task =>
+        typeof task === 'object' &&
+        task !== null &&
+        typeof task.id === 'number' &&
+        typeof task.title === 'string' &&
+        typeof task.completed === 'boolean',
+    )
+  } catch {
+    return initialTasks
+  }
+}
+
 const filterLabels: Record<Filter, string> = {
   all: '全部',
   active: '待完成',
@@ -22,9 +45,13 @@ const filterLabels: Record<Filter, string> = {
 }
 
 function App() {
-  const [tasks, setTasks] = useState<Task[]>(initialTasks)
+  const [tasks, setTasks] = useState<Task[]>(loadTasks)
   const [newTask, setNewTask] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks))
+  }, [tasks])
 
   const visibleTasks = useMemo(() => {
     if (filter === 'active') return tasks.filter((task) => !task.completed)
